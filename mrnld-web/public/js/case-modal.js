@@ -39,15 +39,29 @@
   function render(p, hero, next) {
     const chapters = CHAPTERS;
     const story = p.story || { challenge: p.intro, solution: [], result: [] };
+    // the hero shows one year: the last one of a range ("2018 – 2019" → "2019")
+    const year = (String(p.year).match(/\d{4}/g) || [p.year]).pop();
+    // the facts sit in the hero; on phones (no room there) they move into the list below.
+    // true = a hero fact; CSS shows it in one place only.
+    const heroFacts = [["Client", p.client2 || p.client], ["Brand", p.client], ["Year", year], ["Role", p.role], ["Studio", p.studio]]
+      .filter(([, v]) => v);
     const meta = [
-      ["Client", p.client2 || p.client],
-      p.client2 ? ["Brand", p.client] : null,
-      ["Role", p.role, true],       // true: also in the hero; CSS shows it in one place only
-      ["Studio", p.studio, true],
-      ["Year", p.year, true],
-      ["Scope", p.scope.join(", ")],
+      ...heroFacts.map(([k, v]) => [k, v, true]),
       p.awards.length ? ["Recognition", p.awards.join(" · ")] : null
     ].filter(Boolean);
+    const metaList = meta.length ? `
+            <dl class="cs-meta${meta.some((r) => !r[2]) ? "" : " is--hero-only"}">
+              ${meta.map(([k, v, inHero]) => `<div class="cs-meta__row${inHero ? " cs-meta__row--hero" : ""}"><dt data-split>${k}</dt><dd data-split>${esc(v)}</dd></div>`).join("")}
+            </dl>` : "";
+    // Scope becomes the project's tags, under the title
+    const tags = p.scope.length ? `
+          <ul class="cs-hero__tags" aria-label="Scope">${p.scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+
+    // image section between Challenge and Solution (one image, or two side by side)
+    const section = (p.imageSection || []).length ? `
+          <div class="cs-section is--${p.imageSection.length > 1 ? "pair" : "single"}">
+            ${p.imageSection.map((im) => media("cs-figure", im.src, im.alt)).join("")}
+          </div>` : "";
 
     const features = p.features.map((f) => `
       <div class="cs-step">
@@ -71,13 +85,10 @@
         <div class="cs-hero__media"><img src="${esc(hero.src)}" alt="${esc(hero.alt)}" data-case-hero></div>
         <div class="cs-hero__shade"></div>
         <div class="cs-hero__content">
-          <h2 class="cs-hero__title" id="case-title" data-split>${esc(p.title)}</h2>
+          <h2 class="cs-hero__title" id="case-title" data-split>${esc(p.title)}</h2>${tags}
           <div class="cs-hero__foot">
-            <p class="cs-hero__lead" data-split>${esc(p.tagline)}</p>
             <dl class="cs-hero__facts">
-              <div><dt data-split>Role</dt><dd data-split>${esc(p.role)}</dd></div>
-              <div><dt data-split>Studio</dt><dd data-split>${esc(p.studio)}</dd></div>
-              <div><dt data-split>Year</dt><dd data-split>${esc(p.year)}</dd></div>
+              ${heroFacts.map(([k, v]) => `<div><dt data-split>${k}</dt><dd data-split>${esc(v)}</dd></div>`).join("")}
             </dl>
           </div>
         </div>
@@ -100,11 +111,9 @@
         <div class="rail__content">
           <article class="rail__chapter" data-rail-chapter="challenge">
             <p class="cs-label" data-split>Challenge</p>
-            ${paras(story.challenge)}
-            <dl class="cs-meta">
-              ${meta.map(([k, v, inHero]) => `<div class="cs-meta__row${inHero ? " cs-meta__row--hero" : ""}"><dt data-split>${k}</dt><dd data-split>${esc(v)}</dd></div>`).join("")}
-            </dl>
+            ${paras(story.challenge)}${metaList}
           </article>
+          ${section}
           <article class="rail__chapter" data-rail-chapter="solution">
             <p class="cs-label" data-split>Solution</p>
             ${story.solution.length ? paras(story.solution) : ""}
@@ -121,9 +130,13 @@
 
       <footer class="cs-next">
         <button type="button" class="cs-next__btn" data-case-next="${next.id}">
+          <span class="cs-next__label">Next project</span>
           <span class="cs-next__title">${esc(next.client)} <em>${esc(next.title)}</em></span>
           <span class="cs-next__media"><img src="${esc(img(next.hero.src))}" alt="" loading="lazy"></span>
         </button>
+        <div class="cs-next__more" aria-hidden="true">
+          <span class="cs-next__bar"><span class="cs-next__fill" data-next-fill></span></span>
+        </div>
       </footer>`;
   }
 
@@ -148,7 +161,7 @@
     function setupSplits() {
       content.querySelectorAll("[data-split]").forEach((el) => {
         const s = SplitText.create(el, { type: "lines", mask: "lines", linesClass: "split-line" });
-        gsap.set(s.lines, { yPercent: 110 });
+        gsap.set(s.lines, { yPercent: 120 });   // clear of the mask's extra room for descenders
         el._split = s;
         splits.push(s);
       });
@@ -170,7 +183,9 @@
       observer = new IntersectionObserver((entries) => {
         entries.forEach((e) => {
           if (!e.isIntersecting) return;
-          gsap.to(e.target._split.lines, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.06 });
+          const split = e.target._split;
+          // once in place, hand the text back as it was: no masks left to clip descenders (g, p, y)
+          gsap.to(split.lines, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.06, onComplete: () => split.revert() });
           observer.unobserve(e.target);
         });
       }, { root: scroller, threshold: 0.1, rootMargin: "0px 0px -4% 0px" });
@@ -276,6 +291,61 @@
     scroller.addEventListener("scroll", () => { measureReveals(); rail && rail.spy(); updateBar(); }, { passive: true });
     window.addEventListener("resize", () => { measureReveals(); rail && rail.relayout(); });
 
+    /* ---------- keep scrolling at the end → next project ----------
+       At the bottom of a case, further wheel/touch scrolling fills the hairline in the
+       footer instead; full → the next project opens. Let go and it drains back. */
+    const PULL_WHEEL = 1800;  // px of wheel scrolling to fill the bar (a mouse wheel: ~18 notches)
+    const PULL_TOUCH = 600;   // px of finger travel to fill it
+    const PULL_STEP = 0.06;   // most one wheel event can add, so a fast trackpad swipe can't fill it at once
+    const PULL_ARM = 300;     // ms at the bottom before it counts, so a fling into the end doesn't fire it
+    let pull = 0, endSince = 0, drainTimer = null, touchY = null, nextTimer = null;
+
+    const atEnd = () => scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+    function showPull(dur = 0.5) {
+      const fill = content.querySelector("[data-next-fill]");
+      if (!fill) return;
+      fill.parentElement.parentElement.classList.toggle("is--pulling", pull > 0);
+      gsap.to(fill, { scaleX: pull, duration: dur, ease: "power2.out", overwrite: true });
+    }
+    function resetPull() {
+      clearTimeout(drainTimer);
+      pull = 0;
+      showPull(0);
+    }
+    function drainLater() {
+      clearTimeout(drainTimer);
+      drainTimer = setTimeout(() => { pull = 0; showPull(0.9); }, 650);   // pauses between wheel notches don't reset it
+    }
+    function addPull(amount) {
+      if (!isOpen || busy || nextTimer) return;
+      if (!atEnd()) { endSince = 0; if (pull) resetPull(); return; }
+      if (!endSince) endSince = performance.now();
+      if (performance.now() - endSince < PULL_ARM) return;
+      pull = Math.min(1, Math.max(0, pull + amount));
+      showPull();
+      if (pull >= 1) {
+        clearTimeout(drainTimer);
+        const btn = content.querySelector("[data-case-next]");
+        const p = btn && projects.find((x) => x.id === btn.dataset.caseNext);
+        nextTimer = setTimeout(() => { nextTimer = null; if (p) swap(p); }, 450);   // let the bar visibly finish first
+        return;
+      }
+      drainLater();
+    }
+    scroller.addEventListener("wheel", (e) => {
+      const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1);
+      addPull(Math.max(-PULL_STEP, Math.min(PULL_STEP, px / PULL_WHEEL)));
+    }, { passive: true });
+    scroller.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    scroller.addEventListener("touchmove", (e) => {
+      if (touchY == null) return;
+      const y = e.touches[0].clientY;
+      addPull((touchY - y) / PULL_TOUCH);   // finger moving up = scrolling on
+      touchY = y;
+    }, { passive: true });
+    scroller.addEventListener("touchend", () => { touchY = null; }, { passive: true });
+    scroller.addEventListener("scroll", () => { if (!atEnd()) endSince = 0; }, { passive: true });
+
     /* ---------- lifecycle ---------- */
     function cleanup() {
       observer && observer.disconnect();
@@ -294,6 +364,9 @@
       const next = projects[(projects.indexOf(p) + 1) % projects.length];
       content.innerHTML = render(p, hero || { src: img(p.hero.src), alt: p.hero.alt }, next);
       scroller.scrollTop = 0;
+      clearTimeout(drainTimer);
+      pull = 0;
+      endSince = 0;
       root.classList.remove("is--past-hero");
       setupSplits();
       setupReveals();

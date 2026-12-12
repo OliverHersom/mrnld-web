@@ -50,7 +50,14 @@ export const project = defineType({
       description: 'Short name for lists like the footer, e.g. "EGYM Smart Strength".'}),
     defineField({name: 'orderNumber', type: 'number', group: 'overview',
       description: 'Order of the cases ("Next project" follows it).'}),
-    defineField({name: 'tagline', type: 'string', group: 'overview'}),
+    defineField({
+      name: 'tagline',
+      type: 'string',
+      group: 'overview',
+      deprecated: {reason: 'No longer shown on the site: the hero now shows Client, Brand and Year.'},
+      readOnly: true,
+      hidden: ({value}) => value === undefined,
+    }),
     defineField({name: 'year', type: 'string', group: 'overview', description: 'e.g. "2018 – 2019"'}),
     defineField({name: 'role', type: 'string', group: 'overview'}),
     defineField({name: 'studio', type: 'string', group: 'overview'}),
@@ -70,6 +77,30 @@ export const project = defineType({
     {...altImage('heroImage'), group: 'media'},
 
     {...paragraphs('challenge', 'One entry per paragraph.'), group: 'story'},
+    defineField({
+      name: 'imageSection',
+      title: 'Image section',
+      type: 'array',
+      group: 'story',
+      description:
+        'One or two images shown between Challenge and Solution. ' +
+        'Left empty, the first gallery image is used here instead (and left out of the gallery).',
+      of: [
+        defineArrayMember({
+          type: 'image',
+          options: {hotspot: true},
+          fields: [
+            defineField({
+              name: 'alt',
+              title: 'Alternative text',
+              type: 'string',
+              validation: (rule) => rule.required().warning('Alt text helps accessibility and SEO'),
+            }),
+          ],
+        }),
+      ],
+      validation: (rule) => rule.max(2),
+    }),
     {...paragraphs('solution', 'One entry per paragraph.'), group: 'story'},
     defineField({
       name: 'features',

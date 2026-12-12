@@ -24,8 +24,10 @@
       try { localStorage.setItem(KEY, view); } catch (e) {}
     }));
 
-    // appears with the menu pill: after the intro, or right away when there is none
-    const show = () => sw.classList.add("is--visible");
+    // appears (with the name at the top centre) together with the menu pill:
+    // after the intro, or right away when there is none
+    const name = document.querySelector("[data-site-name]");
+    const show = () => { sw.classList.add("is--visible"); name && name.classList.add("is--visible"); };
     const intro = document.querySelector("[data-ma-loader]") && !root.classList.contains("no-intro");
     if (intro) window.addEventListener("intro:done", show, { once: true });
     else show();

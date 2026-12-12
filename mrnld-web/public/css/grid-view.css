@@ -61,6 +61,36 @@
 .gview__opt[aria-pressed="true"] { color: #161616; }
 .gview__opt:focus-visible { outline: 1px solid var(--g-ink); outline-offset: 2px; }
 
+/* ---------- name at the top centre, level with the switch ---------- */
+.site-name {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  z-index: 80;
+  height: 2.875rem;            /* the switch's height (46px), so both share one centre line */
+  display: flex;
+  align-items: center;
+  font-family: var(--font);
+  font-size: 1rem;
+  letter-spacing: -.01em;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  mix-blend-mode: difference;  /* reads dark on the white page, light over photos */
+  pointer-events: none;
+  opacity: 0;                  /* revealed after the intro, like the switch */
+  transform: translate(-50%, -.75rem);
+  transition: opacity .8s cubic-bezier(0.625, 0.05, 0, 1), transform .8s cubic-bezier(0.625, 0.05, 0, 1);
+}
+.site-name.is--visible { opacity: 1; transform: translate(-50%, 0); }
+.is--case-open .site-name { opacity: 0; }   /* the case modal's bar shows the name */
+
+/* phones: no room in the centre next to the switch, so it moves to the top right */
+@media (max-width: 640px) {
+  .site-name { left: auto; right: 1.25rem; transform: translateY(-.75rem); }
+  .site-name.is--visible { transform: none; }
+}
+
 /* ---------- Detail view: name inside the card ---------- */
 .infinite-grid__label { transition: opacity .5s ease; }
 [data-grid-view="detail"] .infinite-grid__label { opacity: 0; }

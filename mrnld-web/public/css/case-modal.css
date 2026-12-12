@@ -57,7 +57,10 @@ html.is--case-open { overflow: hidden; }
 
 .case-modal__panel {
   position: relative;
-  width: max(80vw, min(100% - 2rem, 720px));   /* ~80vw; near full width on small screens */
+  /* side gap: 10vw on large screens (the 80vw modal), shrinking steadily below 1440px
+     down to 1rem at 768px, the same as the gap at the top; never smaller than that */
+  --side: clamp(1rem, 19.05vw - 130.3px, 10vw);
+  width: calc(100% - 2 * var(--side));
   height: calc(100svh - 1rem);
   background: var(--paper);
   overflow: hidden;
@@ -70,13 +73,12 @@ html.is--case-open { overflow: hidden; }
   .case-modal .cs-hero { height: calc(100svh * .8); }
 }
 
-/* Role, Studio, Year: in the hero on desktop, in the list below on phones */
-.case-modal .cs-meta__row--hero { display: none; }
+/* Client, Brand, Year: in the hero on desktop, in the list below on phones */
+.case-modal .cs-meta__row--hero, .case-modal .cs-meta.is--hero-only { display: none; }
 @media screen and (max-width: 767px) {
   .case-modal .cs-meta__row--hero { display: grid; }
-  .case-modal .cs-hero__facts { display: none; }
-  /* tighter title → line → subline on phones (desktop: 2.5em above the line, 1.25em below) */
-  .case-modal .cs-hero__foot { margin-top: 0; padding-top: .75em; }
+  .case-modal .cs-meta.is--hero-only { display: grid; }
+  .case-modal .cs-hero__foot { display: none; }
 }
 
 /* Card → hero hand-over: a copy of the clicked card image flies to the hero's spot.
@@ -142,7 +144,11 @@ html.is--case-open { overflow: hidden; }
 .case-modal.is--past-hero .case__close:hover { background: var(--ink); color: var(--paper); }
 .case__close svg { transition: transform .6s var(--ease-wipe); }
 .case__close:hover svg { transform: rotate(90deg); }
-.split-line { padding-bottom: 0.04em; }
+/* padding offset by margin: the split text is exactly as tall as the plain text it hands back to,
+   so nothing jumps when the reveal finishes */
+.split-line { padding-bottom: 0.04em; margin-bottom: -0.04em; }
+/* the line masks get extra room below, so descenders aren't cut while the lines rise in */
+.case-modal [data-split] > :has(> .split-line) { padding-bottom: 0.16em; margin-bottom: -0.16em; }
 
 /* ---------- Hero ---------- */
 /* 80% of the modal's height, so the next section peeks in (v02: 80vh) */
@@ -170,13 +176,24 @@ html.is--case-open { overflow: hidden; }
   letter-spacing: -0.05em;
   max-width: 11em;
 }
-.cs-hero__foot {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2em; align-items: end;
-  margin-top: 1.5em; padding-top: 1.25em; border-top: 1px solid rgba(244,244,244,.3);
+.cs-hero__foot { margin-top: 1.5em; padding-top: 1.25em; border-top: 1px solid rgba(244,244,244,.3); }
+/* Client · Brand · Year · Role · Studio across the full width */
+.cs-hero__facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2em; }
+.cs-hero__facts dt { opacity: 0.6; margin-bottom: 0.5em; }
+.cs-hero__facts dd { font-size: 1.125em; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
+/* compact years and brand names, roomier role and studio */
+.cs-hero__facts > div:nth-child(n + 4) { grid-column: span 2; }
+
+/* Scope as tags under the title */
+.cs-hero__tags { display: flex; flex-wrap: wrap; gap: 0.4em; max-width: 52em; margin-top: 0.5em; }
+.cs-hero__tags li {
+  padding: 0.35em 0.85em 0.4em;
+  border: 1px solid rgba(244, 244, 244, 0.55);
+  border-radius: 999px;
+  font-size: 0.875em;
+  line-height: 1;
+  white-space: nowrap;
 }
-.cs-hero__lead { font-size: 1.375em; letter-spacing: -0.01em; max-width: 24em; }
-.cs-hero__facts { display: flex; gap: 2.5em; }
-.cs-hero__facts dt { opacity: 0.6; margin-bottom: 0.4em; }
 
 /* ---------- Feature rail ---------- */
 .rail {
@@ -215,6 +232,11 @@ html.is--case-open { overflow: hidden; }
 .cs-meta dd { line-height: 1.4; }
 
 .cs-figure { aspect-ratio: 16 / 10; }
+
+/* Image section between Challenge and Solution: content width, like the other images */
+.cs-section { display: grid; gap: 0.75em; }
+.cs-section.is--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cs-section.is--pair .cs-figure { aspect-ratio: 4 / 5; }
 .cs-feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2em; }
 .cs-feature__title { font-size: clamp(2em, 4.25cqw, 3.5em); font-weight: 400; line-height: 1; letter-spacing: -0.04em; }
 .cs-feature__meta { color: var(--ink-soft); margin-bottom: 0.75em; }
@@ -232,15 +254,35 @@ html.is--case-open { overflow: hidden; }
   width: 100%;
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-areas: "title media";
+  grid-template-areas: "label media" "title media";
   gap: 1em 2em;
   align-items: end;
+}
+.cs-next__label {
+  grid-area: label;
+  align-self: end;
+  font-size: 0.8125em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
 }
 .cs-next__title { grid-area: title; font-size: clamp(2.5em, 7.5cqw, 7em); line-height: 0.92; letter-spacing: -0.05em; }
 .cs-next__title em { font-style: normal; color: var(--ink-soft); }
 .cs-next__media { grid-area: media; width: 16em; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.25em; }
 .cs-next__media img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); transition: transform 1s var(--ease-wipe); }
 .cs-next__btn:hover .cs-next__media img { transform: scale(1); }
+
+/* scroll on at the very end: the hairline fills, then the next project opens (js: setupPull) */
+.cs-next__more { margin-top: 3em; }
+.cs-next__bar { position: relative; display: block; height: 2px; background: var(--line); overflow: hidden; }
+.cs-next__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
 
 /* Layout breakpoints follow the modal's width (container), not the window */
 @container (max-width: 900px) {
@@ -249,8 +291,7 @@ html.is--case-open { overflow: hidden; }
   .cs-meta { grid-template-columns: 1fr; }
 }
 @container (max-width: 700px) {
-  .cs-hero__foot { grid-template-columns: 1fr; }
-  .cs-hero__facts { gap: 1.5em; flex-wrap: wrap; }
+  .cs-hero__facts { gap: 1.5em; }
   /* rail becomes a sticky horizontal strip */
   .rail { grid-template-columns: minmax(0, 1fr); padding-top: 0; gap: 2.5em; }
   .rail__aside { position: sticky; top: 0; z-index: 3; margin: 0 calc(var(--gutter) * -1); background: var(--paper); padding-top: 4em; }
@@ -270,7 +311,7 @@ html.is--case-open { overflow: hidden; }
   .cs-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cs-figure.is--wide { grid-column: span 2; aspect-ratio: 4 / 3; }
   .cs-figure.is--half { grid-column: span 2; }
-  .cs-next__btn { grid-template-columns: 1fr; grid-template-areas: "title" "media"; }
+  .cs-next__btn { grid-template-columns: 1fr; grid-template-areas: "label" "title" "media"; }
   .cs-next__media { width: 100%; }
 }
 
