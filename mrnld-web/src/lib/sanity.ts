@@ -6,10 +6,17 @@ import { defineQuery } from 'groq';
 
 const builder = createImageUrlBuilder(sanityClient);
 
-/** Image URL with hotspot/crop applied; `auto=format` serves WebP/AVIF where supported. */
+/** Image URL with the crop applied; `auto=format` serves WebP/AVIF where supported. */
 export function imageUrl(source: unknown, width: number): string {
   if (!source || !(source as { asset?: unknown }).asset) return '';
   return builder.image(source as never).width(width).fit('max').auto('format').quality(82).url();
+}
+
+/** The Studio hotspot as a CSS object-position, so object-fit: cover keeps that point in view. */
+export function focus(source: unknown): string {
+  const h = (source as { hotspot?: { x?: number; y?: number } } | null)?.hotspot;
+  if (!h || h.x == null || h.y == null) return '50% 50%';
+  return `${Math.round(h.x * 1000) / 10}% ${Math.round(h.y * 1000) / 10}%`;
 }
 
 const IMAGE = `{ ..., "alt": coalesce(alt, "") }`;
@@ -22,25 +29,21 @@ export const PROJECTS_QUERY = defineQuery(`*[_type == "project" && defined(slug.
   _id,
   "id": slug.current,
   title, shortTitle, brand, client, year, role, studio,
+  "coreTags": coalesce(coreTags[0...3], []),
   "scope": coalesce(scope, []),
   "awards": coalesce(awards, []),
   heroImage ${IMAGE},
+  "gridImages": coalesce(gridImages[defined(image.asset)]{ _key, label, year, image ${IMAGE} }, []),
   "challenge": coalesce(challenge, []),
-  "imageSection": coalesce(imageSection[] ${IMAGE}, []),
+  "imageSection": coalesce(imageSection[defined(asset)] ${IMAGE}, []),
   "solution": coalesce(solution, []),
   "result": coalesce(result, []),
   "features": coalesce(features[]{ _key, label, meta, text, image ${IMAGE} }, []),
-  "gallery": coalesce(gallery[]{ _key, size, image ${IMAGE} }, []),
+  "gallery": coalesce(gallery[defined(image.asset)]{ _key, size, image ${IMAGE} }, []),
   video { alt, aspectRatio, "url": file.asset->url }
 }`);
 
 export const HOME_QUERY = defineQuery(`*[_id == "homePage"][0]{
-  "tiles": coalesce(gridTiles[]{
-    _key, label, year, image ${IMAGE},
-    "project": project->slug.current,
-    "client": coalesce(project->client, project->brand),
-    "tags": coalesce(project->coreTags[0...3], [])
-  }, []),
   "introImages": coalesce(introImages[] ${IMAGE}, [])
 }`);
 
@@ -59,8 +62,8 @@ export interface Settings {
 
 export interface Project {
   _id: string; id: string; title: string; shortTitle?: string; brand: string; client?: string;
-  year?: string; role?: string; studio?: string; scope: string[]; awards: string[];
-  heroImage: Img; challenge: string[]; imageSection: Img[]; solution: string[]; result: string[];
+  year?: string; role?: string; studio?: string; scope: string[]; coreTags: string[]; awards: string[];
+  heroImage: Img; gridImages: { _key: string; label?: string; year?: string; image: Img }[]; challenge: string[]; imageSection: Img[]; solution: string[]; result: string[];
   features: { _key: string; label: string; meta?: string; text: string; image: Img }[];
   gallery: { _key: string; size: 'wide' | 'half' | 'quarter'; image: Img }[];
   video: { alt?: string; aspectRatio?: string; url?: string } | null;
@@ -99,7 +102,7 @@ export function toCaseData(projects: Project[]) {
       studio: p.studio ?? '',
       scope: p.scope,
       awards: p.awards,
-      hero: img(p.heroImage, 2400),
+      hero: { ...img(p.heroImage, 2400), pos: focus(p.heroImage) },
       story: { challenge: p.challenge, solution: p.solution, result: p.result },
       features: p.features.map((f) => ({ label: f.label, meta: f.meta, text: f.text, image: img(f.image, 1800) })),
       imageSection: section.map((i) => img(i, section.length > 1 ? 1600 : 2400)),
@@ -110,3 +113,24 @@ export function toCaseData(projects: Project[]) {
 }
 
 export const footerLabel = (p: Project) => p.shortTitle || `${p.brand} ${p.title}`;
+
+/** One year for tiles: the last one of a range ("2018 – 2019" → "2019"). */
+const lastYear = (y?: string) => (y?.match(/\d{4}/g) ?? [y ?? '']).pop() ?? '';
+
+export type Tile = { key: string; label: string; year: string; image: Img; project: string; client: string; tags: string[] };
+
+/** The home grid, built from the projects: every project's hero image, plus its extra grid images.
+    Projects take turns (all heroes first, then each project's first extra, then its second …),
+    so tiles of the same project are spread out instead of sitting side by side. */
+export function gridTiles(projects: Project[]): Tile[] {
+  const perProject = projects.map((p) => {
+    const base = { project: p.id, client: p.client || p.brand, tags: p.coreTags };
+    const label = footerLabel(p), year = lastYear(p.year);
+    return [
+      ...(p.heroImage?.asset ? [{ ...base, key: `${p._id}-hero`, label, year, image: p.heroImage }] : []),
+      ...p.gridImages.map((g) => ({ ...base, key: g._key, label: g.label || label, year: g.year || year, image: g.image })),
+    ];
+  });
+  const rounds = Math.max(0, ...perProject.map((t) => t.length));
+  return Array.from({ length: rounds }, (_, i) => perProject.flatMap((t) => (t[i] ? [t[i]] : []))).flat();
+}

@@ -28,7 +28,7 @@
       <div class="reveal__clip"><video src="${esc(v.src)}" muted playsinline preload="metadata" aria-label="${esc(v.alt || "")}" data-play-once></video></div>
     </figure>`;
 
-  /* every case follows the same three chapters */
+  /* every case follows the same three chapters; a chapter without content is left out (also in the nav) */
   const CHAPTERS = [
     { id: "challenge", label: "Challenge" },
     { id: "solution", label: "Solution" },
@@ -36,67 +36,90 @@
   ];
   const paras = (list) => `<div class="cs-intro">${list.map((t) => `<p data-split>${esc(t)}</p>`).join("")}</div>`;
 
+  // a field left empty in the CMS is simply not shown
+  const has = (v) => Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== "";
+  const withSrc = (list) => (list || []).filter((im) => im && has(im.src));
+
   function render(p, hero, next) {
-    const chapters = CHAPTERS;
-    const story = p.story || { challenge: p.intro, solution: [], result: [] };
+    const story = p.story || { challenge: p.intro || [], solution: [], result: [] };
+    const text = (list) => (list || []).filter(has);
+    const challenge = text(story.challenge), solution = text(story.solution), result = text(story.result);
+    const awards = text(p.awards), scope = text(p.scope);
+    const sectionImgs = withSrc(p.imageSection);
+    const galleryImgs = withSrc(p.gallery);
+    const featureList = (p.features || []).filter((f) => has(f.label) || has(f.text) || has(f.image && f.image.src));
     // the hero shows one year: the last one of a range ("2018 – 2019" → "2019")
     const year = (String(p.year).match(/\d{4}/g) || [p.year]).pop();
     // the facts sit in the hero; on phones (no room there) they move into the list below.
     // true = a hero fact; CSS shows it in one place only.
     const heroFacts = [["Brand", p.client], ["Year", year], ["Role", p.role], ["Studio", p.studio]]
-      .filter(([, v]) => v);
+      .filter(([, v]) => has(v));
     const meta = [
       ...heroFacts.map(([k, v]) => [k, v, true]),
-      p.awards.length ? ["Recognition", p.awards.join(" · ")] : null
+      awards.length ? ["Recognition", awards.join(" · ")] : null
     ].filter(Boolean);
     const metaList = meta.length ? `
             <dl class="cs-meta${meta.some((r) => !r[2]) ? "" : " is--hero-only"}">
               ${meta.map(([k, v, inHero]) => `<div class="cs-meta__row${inHero ? " cs-meta__row--hero" : ""}"><dt data-split>${k}</dt><dd data-split>${esc(v)}</dd></div>`).join("")}
             </dl>` : "";
     // Scope becomes the project's tags, under the title
-    const tags = p.scope.length ? `
-          <ul class="cs-hero__tags" aria-label="Scope">${p.scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+    const tags = scope.length ? `
+          <ul class="cs-hero__tags" aria-label="Scope">${scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
 
     // image section between Challenge and Solution (one image, or two side by side)
-    const section = (p.imageSection || []).length ? `
-          <div class="cs-section is--${p.imageSection.length > 1 ? "pair" : "single"}">
-            ${p.imageSection.map((im) => media("cs-figure", im.src, im.alt)).join("")}
+    const section = sectionImgs.length ? `
+          <div class="cs-section is--${sectionImgs.length > 1 ? "pair" : "single"}">
+            ${sectionImgs.map((im) => media("cs-figure", im.src, im.alt)).join("")}
           </div>` : "";
 
-    const features = p.features.map((f) => `
+    const features = featureList.map((f) => `
       <div class="cs-step">
-        ${media("cs-figure is--feature", f.image.src, f.image.alt)}
+        ${f.image && has(f.image.src) ? media("cs-figure is--feature", f.image.src, f.image.alt) : ""}
         <div class="cs-feature">
-          <h3 class="cs-feature__title" data-split>${esc(f.label)}</h3>
+          ${has(f.label) ? `<h3 class="cs-feature__title" data-split>${esc(f.label)}</h3>` : ""}
           <div>
-            ${f.meta ? `<p class="cs-feature__meta" data-split>${esc(f.meta)}</p>` : ""}
-            <p class="cs-feature__text" data-split>${esc(f.text)}</p>
+            ${has(f.meta) ? `<p class="cs-feature__meta" data-split>${esc(f.meta)}</p>` : ""}
+            ${has(f.text) ? `<p class="cs-feature__text" data-split>${esc(f.text)}</p>` : ""}
           </div>
         </div>
       </div>`).join("");
 
-    const gallery = p.gallery.length ? `
+    const gallery = galleryImgs.length ? `
         <div class="cs-gallery">
-          ${p.gallery.map((g) => media(`cs-figure is--${g.span}`, g.src, g.alt)).join("")}
+          ${galleryImgs.map((g) => media(`cs-figure is--${g.span}`, g.src, g.alt)).join("")}
         </div>` : "";
+    const video = p.video && has(p.video.src) ? videoMedia(p.video) : "";
+
+    // each chapter's content; empty ones disappear together with their nav entry
+    const body = {
+      challenge: (challenge.length ? paras(challenge) : "") + (challenge.length || awards.length ? metaList : ""),
+      solution: (solution.length ? paras(solution) : "") + features,
+      result: (result.length ? paras(result) : "") + video + gallery
+    };
+    const chapters = CHAPTERS.filter((c) => body[c.id].trim());
+    const chapter = (id) => chapters.some((c) => c.id === id) ? `
+          <article class="rail__chapter" data-rail-chapter="${id}">
+            <p class="cs-label" data-split>${CHAPTERS.find((c) => c.id === id).label}</p>
+            ${body[id]}
+          </article>` : "";
 
     return `
       <section class="cs-hero">
-        <div class="cs-hero__media"><img src="${esc(hero.src)}" alt="${esc(hero.alt)}" data-case-hero></div>
+        <div class="cs-hero__media">${has(hero.src) ? `<img src="${esc(hero.src)}" alt="${esc(hero.alt)}" style="object-position: ${esc(hero.pos || "50% 50%")}" data-case-hero>` : ""}</div>
         <div class="cs-hero__shade"></div>
         <div class="cs-hero__content">
           <h2 class="cs-hero__title" id="case-title" data-split>${esc(p.title)}</h2>${tags}
-          <div class="cs-hero__foot">
+          ${heroFacts.length ? `<div class="cs-hero__foot">
             <dl class="cs-hero__facts">
               ${heroFacts.map(([k, v]) => `<div><dt data-split>${k}</dt><dd data-split>${esc(v)}</dd></div>`).join("")}
             </dl>
-          </div>
+          </div>` : ""}
         </div>
       </section>
 
       <section class="rail" data-rail>
         <aside class="rail__aside">
-          <nav class="rail__nav" aria-label="Case study chapters">
+          ${chapters.length ? `<nav class="rail__nav" aria-label="Case study chapters">
             <span class="rail__track" aria-hidden="true"></span>
             <span class="rail__indicator" data-rail-indicator aria-hidden="true"></span>
             <ol class="rail__list">
@@ -105,26 +128,14 @@
                   <span class="rail__num">${pad(i + 1)}</span><span class="rail__name">${esc(c.label)}</span>
                 </button></li>`).join("")}
             </ol>
-          </nav>
+          </nav>` : ""}
         </aside>
 
         <div class="rail__content">
-          <article class="rail__chapter" data-rail-chapter="challenge">
-            <p class="cs-label" data-split>Challenge</p>
-            ${paras(story.challenge)}${metaList}
-          </article>
+          ${chapter("challenge")}
           ${section}
-          <article class="rail__chapter" data-rail-chapter="solution">
-            <p class="cs-label" data-split>Solution</p>
-            ${story.solution.length ? paras(story.solution) : ""}
-            ${features}
-          </article>
-          <article class="rail__chapter" data-rail-chapter="result">
-            <p class="cs-label" data-split>Result</p>
-            ${story.result.length ? paras(story.result) : ""}
-            ${p.video ? videoMedia(p.video) : ""}
-            ${gallery}
-          </article>
+          ${chapter("solution")}
+          ${chapter("result")}
         </div>
       </section>
 
@@ -132,7 +143,7 @@
         <button type="button" class="cs-next__btn" data-case-next="${next.id}">
           <span class="cs-next__label">Next project</span>
           <span class="cs-next__title">${esc(next.client)} <em>${esc(next.title)}</em></span>
-          <span class="cs-next__media"><img src="${esc(img(next.hero.src))}" alt="" loading="lazy"></span>
+          <span class="cs-next__media"><img src="${esc(img(next.hero.src))}" alt="" style="object-position: ${esc(next.hero.pos || "50% 50%")}" loading="lazy"></span>
         </button>
         <div class="cs-next__more" aria-hidden="true">
           <span class="cs-next__bar"><span class="cs-next__fill" data-next-fill></span></span>
@@ -226,6 +237,7 @@
     /* ---------- feature rail: sticky chapters + scroll-spy hairline ---------- */
     function setupRail() {
       const nav = content.querySelector(".rail__nav");
+      if (!nav) return null;   // a case without any chapter text
       const indicator = content.querySelector("[data-rail-indicator]");
       const list = nav.querySelector(".rail__list");
       const links = [...content.querySelectorAll("[data-rail-link]")];
@@ -371,7 +383,7 @@
     function build(p, hero) {
       cleanup();
       const next = projects[(projects.indexOf(p) + 1) % projects.length];
-      content.innerHTML = render(p, hero || { src: img(p.hero.src), alt: p.hero.alt }, next);
+      content.innerHTML = render(p, hero || { src: img(p.hero.src), alt: p.hero.alt, pos: p.hero.pos }, next);
       scroller.scrollTop = 0;
       clearTimeout(drainTimer);
       pull = 0;
@@ -415,12 +427,13 @@
       };
     }
     // a clipping frame with the image inside; returns the frame (flyer.img is the image)
-    function makeFlyer(src, rect, framing = FULL) {
+    function makeFlyer(src, rect, framing = FULL, pos = "") {
       const f = document.createElement("div");
       f.className = "case-flyer";
       const img = document.createElement("img");
       img.src = src;
       img.alt = "";
+      img.style.objectPosition = pos;
       f.appendChild(img);
       gsap.set(f, rect);
       gsap.set(img, framing);
@@ -455,7 +468,7 @@
         gsap.set(bar.children, { yPercent: 120, opacity: 0 });
         const card = source.closest("[data-infinite-grid-card]");
         flown = { media: source, card };
-        const flyer = makeFlyer(hero.src, rectOf(source), framingOf(source));
+        const flyer = makeFlyer(hero.src, rectOf(source), framingOf(source), hero.pos);
         gsap.set(card, { opacity: 0 });
 
         tl = gsap.timeline({ onComplete: () => { busy = false; } })
@@ -539,7 +552,7 @@
           .to(shade, { opacity: 0, duration: 0.4, ease: "power1.inOut" }, 0)
           .fromTo(panel, { clipPath: "inset(0px 0px 0px 0px)" }, { clipPath: clipToHero(), duration: 0.45, ease: "power3.inOut" }, 0)
           .add(() => {
-            flyer = makeFlyer(heroImg.src, rectOf(heroSec));
+            flyer = makeFlyer(heroImg.src, rectOf(heroSec), FULL, heroImg.style.objectPosition);
             gsap.set(panel, { clipPath: clipNone() });
             gsap.to(flyer, { ...rectOf(back.media), duration: 0.75, ease: "expo.inOut" });
             // land on the card's own framing (parallax zoom/shift), so nothing snaps on hand-back
@@ -573,7 +586,7 @@
       if (!p) return;
       const im = item.querySelector("img");
       const mediaBox = card.querySelector(".infinite-grid__media"); // unscaled box (img may be hover-zoomed)
-      open(p, im ? { src: im.src, alt: im.alt } : null, im && mediaBox);
+      open(p, im ? { src: im.src, alt: im.alt, pos: im.style.objectPosition } : null, im && mediaBox);
     });
 
     root.addEventListener("click", (e) => {

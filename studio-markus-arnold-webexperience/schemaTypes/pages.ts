@@ -14,25 +14,19 @@ export const homePage = defineType({
     defineField({
       name: 'gridTiles',
       type: 'array',
-      description:
-        'The tiles fill a block row by row (top-left first) that repeats endlessly. Its shape follows the number of tiles: ' +
-        '9 → 3×3, 12 → 4×3, 16 → 4×4, 10 → 5×2, 8 → 4×2. The intro lands on the tile in the middle of the block ' +
-        '(tile 5 of 9, tile 7 of 12, tile 11 of 16). Counts that fill a block evenly look best.',
-      validation: (rule) => rule.min(6).warning('With fewer than 6 tiles the same images repeat right next to each other'),
+      description: 'The home grid is now built from the projects: each project’s Hero & grid image and More grid tiles.',
+      deprecated: {reason: 'Edit the grid in the projects instead.'},
+      readOnly: true,
+      hidden: ({value}) => !value || (Array.isArray(value) && value.length === 0),
       of: [
         defineArrayMember({
           name: 'gridTile',
           type: 'object',
           fields: [
             altImage('image'),
-            defineField({name: 'label', type: 'string', validation: (rule) => rule.required()}),
+            defineField({name: 'label', type: 'string'}),
             defineField({name: 'year', type: 'string'}),
-            defineField({
-              name: 'project',
-              type: 'reference',
-              to: [{type: 'project'}],
-              description: 'The case study that opens when the tile is clicked.',
-            }),
+            defineField({name: 'project', type: 'reference', to: [{type: 'project'}]}),
           ],
           preview: {select: {title: 'label', subtitle: 'year', media: 'image'}},
         }),
@@ -41,7 +35,7 @@ export const homePage = defineType({
     defineField({
       name: 'introImages',
       type: 'array',
-      description: 'Three images that flicker in the intro before it lands on the middle tile of the grid.',
+      description: 'Three images that flicker in the intro before it lands on the grid. Projects and their grid tiles are edited in Projects.',
       validation: (rule) => rule.max(3),
       of: [defineArrayMember({...altImage('image')})],
     }),

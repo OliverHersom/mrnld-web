@@ -1,18 +1,17 @@
 ---
 /* Home: "First [image] Last" intro morphing into the infinite grid; the case modal opens over it.
-   Grid tiles, intro images and case studies all come from Sanity (Home page + Projects). */
+   The grid is built from the Projects (hero image + extra grid images); intro images come from the Home page. */
 import Base from '../layouts/Base.astro';
 import { sanityClient } from 'sanity:client';
-import { HOME_QUERY, getProjects, getSettings, imageUrl, toCaseData, type Img } from '../lib/sanity';
+import { HOME_QUERY, focus, getProjects, getSettings, gridTiles, imageUrl, toCaseData, type Img } from '../lib/sanity';
 import { asset } from '../lib/asset';
 import { gridBlock } from '../lib/grid-block';
 
 const settings = await getSettings();
 const projects = await getProjects();
-const home = (await sanityClient.fetch(HOME_QUERY)) ?? { tiles: [], introImages: [] };
+const home = (await sanityClient.fetch(HOME_QUERY)) ?? { introImages: [] };
 
-type Tile = { _key: string; label: string; year?: string; image: Img; project?: string; client?: string; tags: string[] };
-const tiles: Tile[] = home.tiles;
+const tiles = gridTiles(projects);
 const block = gridBlock(tiles.length);   // e.g. 9 tiles → 3×3, 12 → 4×3
 const centre = tiles[block.centre] ?? tiles[0];   // the block's middle tile is where the intro lands
 const introExtras: Img[] = home.introImages.slice(0, 3);
@@ -51,7 +50,7 @@ const caseData = toCaseData(projects);
           <div class="ma-loader__image">
             <div class="ma-loader__image-wrap">
               {introExtras.map((im, i) => <img class={`ma-loader__img is--extra is--${i + 1}`} src={imageUrl(im, 800)} loading="eager" alt="">)}
-              {centre && <img class="ma-loader__img is--final" src={imageUrl(centre.image, 1400)} loading="eager" alt="">}
+              {centre && <img class="ma-loader__img is--final" src={imageUrl(centre.image, 1400)} style={`object-position:${focus(centre.image)}`} loading="eager" alt="">}
             </div>
           </div>
         </div>
@@ -72,7 +71,7 @@ const caseData = toCaseData(projects);
           <div data-infinite-grid-item="" data-project={t.project} data-project-title={t.label} data-project-year={t.year} class="infinite-grid__item">
             <div data-infinite-grid-card="" class="infinite-grid__card">
               <div class="infinite-grid__media">
-                <img src={imageUrl(t.image, 1400)} loading={i >= 3 && i <= 5 ? 'eager' : 'lazy'} alt={t.image?.alt ?? ''} class="infinite-grid__card-img">
+                <img src={imageUrl(t.image, 1400)} style={`object-position:${focus(t.image)}`} loading={i >= 3 && i <= 5 ? 'eager' : 'lazy'} alt={t.image?.alt ?? ''} class="infinite-grid__card-img">
               </div>
               <p class="infinite-grid__label" style="margin-bottom:0"><span>{t.label}</span><span>{t.year}</span></p>
               <!-- "Detail" view only: name inside the card, client · year and core tags on hover -->
