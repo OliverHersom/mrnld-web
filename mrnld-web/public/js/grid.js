@@ -11,7 +11,13 @@ function initInfiniteCardsGrid() {
   const wheelSpeed = 0.6;     // wheel/trackpad speed
   const dragSpeed = 1.2;      // drag speed
   const gridOverscan = 1;     // extra rows/columns outside the viewport
-  const positionLerp = 0.05;  // movement smoothing
+  const positionLerp = 0.05;  // movement smoothing (mouse, wheel, trackpad)
+  // touch: the grid follows the finger closely, then glides on with the swipe's momentum
+  const touchSpeed = 1;       // 1 = the grid moves exactly as far as the finger
+  const touchLerp = 0.35;     // follow while the finger is down
+  const touchGlideLerp = 0.07;// ease-out after letting go
+  const touchThrow = 0.35;    // momentum: seconds of release speed added on release
+  const touchThrowMax = 700;  // cap on the momentum, in px
   const xToYInfluence = 0.2;  // horizontal movement also nudges the grid vertically
   // Image parallax: each image is zoomed slightly and shifted inside its frame by where
   // its card sits on screen, so images drift against the canvas while dragging.
@@ -34,6 +40,8 @@ function initInfiniteCardsGrid() {
   let cards = [];
   let cardElements = [];
   let locked = true;          // released when the intro finishes
+  let touchMode = null;       // null (mouse/wheel) | 'drag' (finger down) | 'glide' (after a swipe)
+  const isTouch = (e) => !!e && (e.pointerType === 'touch' || (e.type || '').startsWith('touch'));
   const timers = {};
   const size = {};
   const pos = {};
@@ -119,16 +127,32 @@ function initInfiniteCardsGrid() {
       type: 'wheel,touch,pointer',
       preventDefault: true,
       dragMinimum: 3,
-      onPress() { if (!locked) setStatus('dragging'); },
-      onRelease() { if (!locked) setStatus('idle'); },
+      onPress(self) {
+        touchMode = isTouch(self.event) ? 'drag' : null;
+        if (!locked) setStatus('dragging');
+      },
+      onRelease(self) {
+        if (touchMode === 'drag' && !locked) {
+          // swipe momentum: keep going in the swipe's direction, easing out
+          const throwX = gsap.utils.clamp(-touchThrowMax, touchThrowMax, self.velocityX * touchSpeed * touchThrow);
+          const throwY = gsap.utils.clamp(-touchThrowMax, touchThrowMax, self.velocityY * touchSpeed * touchThrow);
+          pos.targetX += throwX;
+          pos.targetY += throwY + throwX * xToYInfluence;
+          touchMode = 'glide';
+        }
+        if (!locked) setStatus('idle');
+      },
       onStop() { if (!locked) setStatus('idle'); },
       onChange: handleMovement
     });
   }
 
   function updateGrid() {
-    pos.x += (pos.targetX - pos.x) * positionLerp;
-    pos.y += (pos.targetY - pos.y) * positionLerp;
+    // same feel at 60 and 120 Hz: the smoothing is scaled by the frame's length
+    const base = touchMode === 'drag' ? touchLerp : touchMode === 'glide' ? touchGlideLerp : positionLerp;
+    const k = 1 - Math.pow(1 - base, gsap.ticker.deltaRatio(60));
+    pos.x += (pos.targetX - pos.x) * k;
+    pos.y += (pos.targetY - pos.y) * k;
 
     const offsetX = size.itemW * gridOverscan;
     const offsetY = size.itemH * gridOverscan;
@@ -162,9 +186,12 @@ function initInfiniteCardsGrid() {
   function handleMovement(self) {
     if (locked) return;
     const isWheel = self.event.type === 'wheel';
-    const speed = isWheel ? wheelSpeed : dragSpeed;
-    const deltaX = gsap.utils.clamp(-80, 80, self.deltaX * speed);
-    const deltaY = gsap.utils.clamp(-80, 80, self.deltaY * speed);
+    const touch = !isWheel && isTouch(self.event);
+    if (isWheel) touchMode = null;
+    const speed = isWheel ? wheelSpeed : touch ? touchSpeed : dragSpeed;
+    const limit = touch ? 400 : 80;   // a finger can move far in one frame; don't cut it short
+    const deltaX = gsap.utils.clamp(-limit, limit, self.deltaX * speed);
+    const deltaY = gsap.utils.clamp(-limit, limit, self.deltaY * speed);
 
     if (isWheel) {
       setStatus('scrolling');
