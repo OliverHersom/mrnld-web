@@ -15,8 +15,10 @@ export const homePage = defineType({
       name: 'gridTiles',
       type: 'array',
       description:
-        'The 9 tiles form a 3×3 block (row by row, top-left first) that repeats endlessly. Tile 5 is the centre the intro lands on.',
-      validation: (rule) => rule.length(9).warning('The grid is laid out for exactly 9 tiles'),
+        'The tiles fill a block row by row (top-left first) that repeats endlessly. Its shape follows the number of tiles: ' +
+        '9 → 3×3, 12 → 4×3, 16 → 4×4, 10 → 5×2, 8 → 4×2. The intro lands on the tile in the middle of the block ' +
+        '(tile 5 of 9, tile 7 of 12, tile 11 of 16). Counts that fill a block evenly look best.',
+      validation: (rule) => rule.min(6).warning('With fewer than 6 tiles the same images repeat right next to each other'),
       of: [
         defineArrayMember({
           name: 'gridTile',
@@ -39,7 +41,7 @@ export const homePage = defineType({
     defineField({
       name: 'introImages',
       type: 'array',
-      description: 'Three images that flicker in the intro before it lands on tile 5.',
+      description: 'Three images that flicker in the intro before it lands on the middle tile of the grid.',
       validation: (rule) => rule.max(3),
       of: [defineArrayMember({...altImage('image')})],
     }),

@@ -18,7 +18,12 @@ function initInfiniteCardsGrid() {
   const parallaxZoom = 0.13;  // extra image scale that gives the image room to move (13%)
   const parallaxShift = 6;    // max shift in % of the frame; keep below parallaxZoom * 50
   const parallaxEase = 0.04;  // how gently the effect fades in after the intro
-  const blockSize = 3;        // items form a 3×3 block (Figma layout) that tiles
+  // the tiles form a block that repeats endlessly; its shape comes from the page
+  // (src/lib/grid-block.ts: 9 tiles → 3×3, 12 → 4×3 …), 3×3 if it is missing
+  const blockCols = Math.max(1, +wrapper.dataset.gridCols || 3);
+  const blockRows = Math.max(1, +wrapper.dataset.gridRows || 3);
+  const blockMidCol = Math.floor(blockCols / 2);
+  const blockMidRow = Math.floor(blockRows / 2);
 
   const collection = wrapper.querySelector('[data-infinite-grid-collection]');
   const sourceList = wrapper.querySelector('[data-infinite-grid-list]');
@@ -38,7 +43,7 @@ function initInfiniteCardsGrid() {
   const setStatus = (status) => wrapper.setAttribute('data-infinite-grid-status', status);
   const wrapValue = (value, s) => ((value % s) + s) % s;
   const mod = (n, m) => ((n % m) + m) % m;
-  const roundUpToBlock = (n) => Math.ceil(n / blockSize) * blockSize;
+  const roundUpTo = (n, step) => Math.ceil(n / step) * step;
 
   function buildGrid() {
     if (observer) observer.kill();
@@ -56,9 +61,9 @@ function initInfiniteCardsGrid() {
     size.itemH = rect.height;
     if (!size.itemW || !size.itemH) return;
 
-    // Column/row counts are multiples of 3 so the 3×3 block wraps seamlessly.
-    const columns = roundUpToBlock(Math.ceil(wrapper.clientWidth / size.itemW) + gridOverscan * 2);
-    const rows = roundUpToBlock(Math.ceil(wrapper.clientHeight / size.itemH) + gridOverscan * 2);
+    // Column/row counts are multiples of the block's size so the block wraps seamlessly.
+    const columns = roundUpTo(Math.ceil(wrapper.clientWidth / size.itemW) + gridOverscan * 2, blockCols);
+    const rows = roundUpTo(Math.ceil(wrapper.clientHeight / size.itemH) + gridOverscan * 2, blockRows);
     const centerColumn = Math.floor(columns / 2);
     const centerRow = Math.floor(rows / 2);
     const fragment = document.createDocumentFragment();
@@ -75,9 +80,10 @@ function initInfiniteCardsGrid() {
 
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
-        const blockRow = mod(row - centerRow + 1, blockSize);
-        const blockCol = mod(column - centerColumn + 1, blockSize);
-        const item = originalItems[(blockRow * blockSize + blockCol) % originalItems.length].cloneNode(true);
+        // the screen's centre card shows the block's middle tile (the one the intro lands on)
+        const blockRow = mod(row - centerRow + blockMidRow, blockRows);
+        const blockCol = mod(column - centerColumn + blockMidCol, blockCols);
+        const item = originalItems[(blockRow * blockCols + blockCol) % originalItems.length].cloneNode(true);
         const card = item.querySelector('[data-infinite-grid-card]');
         const isCenter = row === centerRow && column === centerColumn;
 
