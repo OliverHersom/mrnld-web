@@ -4,6 +4,7 @@
 import Base from '../layouts/Base.astro';
 import { sanityClient } from 'sanity:client';
 import { HOME_QUERY, getProjects, getSettings, imageUrl, toCaseData, type Img } from '../lib/sanity';
+import { asset } from '../lib/asset';
 
 const settings = await getSettings();
 const projects = await getProjects();
@@ -119,8 +120,8 @@ const caseData = toCaseData(projects);
   <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
   <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
   <script is:inline define:vars={{ caseData }}>window.PROJECTS = caseData;</script>
-  <script is:inline src="js/grid.js"></script>
-  <script is:inline src="js/grid-view.js"></script>
-  <script is:inline src="js/case-modal.js"></script>
-  <script is:inline src="js/menu.js"></script>
+  <script is:inline src={asset('js/grid.js')}></script>
+  <script is:inline src={asset('js/grid-view.js')}></script>
+  <script is:inline src={asset('js/case-modal.js')}></script>
+  <script is:inline src={asset('js/menu.js')}></script>
 </Base>

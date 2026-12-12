@@ -6,6 +6,7 @@ interface Props {
   description?: string;
   styles: string[];
 }
+import { asset } from '../lib/asset';
 const { title, description, styles } = Astro.props;
 ---
 <!DOCTYPE html>
@@ -17,8 +18,8 @@ const { title, description, styles } = Astro.props;
   {description && <meta name="description" content={description}>}
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/switzer/Switzer-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts/switzer.css">
-  {styles.map((href) => <link rel="stylesheet" href={href}>)}
+  <link rel="stylesheet" href={asset('fonts/switzer.css')}>
+  {styles.map((href) => <link rel="stylesheet" href={asset(href)}>)}
   <slot name="head" />
 </head>
 <body>
