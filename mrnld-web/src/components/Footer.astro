@@ -1,0 +1,32 @@
+---
+import { footerLabel, type Project, type Settings } from '../lib/sanity';
+
+interface Props {
+  settings: Settings;
+  projects: Project[];
+  current: 'index' | 'about' | 'contact';
+}
+const { settings, projects, current } = Astro.props;
+const pages = [
+  { id: 'index', label: 'Work', href: 'index.html' },
+  { id: 'about', label: 'About', href: 'about.html' },
+  { id: 'contact', label: 'Contact', href: 'contact.html' },
+];
+const year = new Date().getFullYear();
+---
+<footer class="ft">
+  <div class="ft__cols">
+    <div class="ft__col"><p class="ft__label">Contact</p><ul>
+      <li><a href={settings.email ? `mailto:${settings.email}` : '#'}>E-mail</a></li>
+      <li><a href={settings.linkedinUrl || '#'} rel="noopener">LinkedIn</a></li>
+    </ul></div>
+    <div class="ft__col"><p class="ft__label">Selected work</p><ul>
+      {projects.map((p) => <li><a href="index.html">{footerLabel(p)}</a></li>)}
+    </ul></div>
+    <div class="ft__col"><p class="ft__label">Pages</p><ul>
+      {pages.map((pg) => <li><a href={pg.href} aria-current={pg.id === current ? 'page' : undefined}>{pg.label}</a></li>)}
+    </ul></div>
+    <!-- TODO: privacy/imprint pages -->
+    <div class="ft__col"><p class="ft__label">Infos</p><ul><li><a href="#">Privacy</a></li><li><a href="#">Imprint</a></li><li>Font: Switzer</li><li>© {year} {settings.name}</li></ul></div>
+  </div>
+</footer>

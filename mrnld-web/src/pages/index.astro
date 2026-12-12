@@ -1,0 +1,103 @@
+---
+/* Home: "First [image] Last" intro morphing into the infinite grid; the case modal opens over it.
+   Grid tiles, intro images and case studies all come from Sanity (Home page + Projects). */
+import Base from '../layouts/Base.astro';
+import { sanityClient } from 'sanity:client';
+import { HOME_QUERY, getProjects, getSettings, imageUrl, toCaseData, type Img } from '../lib/sanity';
+
+const settings = await getSettings();
+const projects = await getProjects();
+const home = (await sanityClient.fetch(HOME_QUERY)) ?? { tiles: [], introImages: [] };
+
+type Tile = { _key: string; label: string; year?: string; image: Img; project?: string };
+const tiles: Tile[] = home.tiles;
+const CENTRE = 4; // the 3×3 block's middle tile is where the intro lands
+const centre = tiles[CENTRE] ?? tiles[0];
+const introExtras: Img[] = home.introImages.slice(0, 3);
+
+const [first, ...rest] = settings.name.split(' ');
+const last = rest.join(' ');
+const letters = (word: string) => [...word];
+const caseData = toCaseData(projects);
+---
+<Base title={settings.siteTitle} description={settings.description} styles={['css/home.css', 'css/case-modal.css', 'css/menu.css', 'css/transition.css']}>
+  <script is:inline slot="head">
+    /* The intro plays only on the first direct visit in a browser session.
+       Coming from another page of the site or returning/reloading later in the
+       same session goes straight to the grid. Decided here, before anything is painted. */
+    (function () {
+      var fromSite = false, seen = false;
+      try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+      try { seen = sessionStorage.getItem('ma-intro-seen') === '1'; } catch (e) {}
+      if (fromSite || seen) document.documentElement.classList.add('no-intro');
+      else { try { sessionStorage.setItem('ma-intro-seen', '1'); } catch (e) {} }
+    })();
+  </script>
+
+  <!-- ===== Intro: loading animation → morphs into the grid's centre card ===== -->
+  <div class="ma-loader" data-ma-loader aria-hidden="true">
+    <div class="ma-loader__h1">
+      <div class="ma-loader__word is--start">
+        {letters(first).map((c) => <span class="ma-loader__letter">{c}</span>)}
+      </div>
+      <div class="ma-loader__box">
+        <div class="ma-loader__box-inner">
+          <div class="ma-loader__image">
+            <div class="ma-loader__image-wrap">
+              {introExtras.map((im, i) => <img class={`ma-loader__img is--extra is--${i + 1}`} src={imageUrl(im, 800)} loading="eager" alt="">)}
+              {centre && <img class="ma-loader__img is--final" src={imageUrl(centre.image, 1400)} loading="eager" alt="">}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ma-loader__word is--end">
+        {letters(last).map((c) => <span class="ma-loader__letter">{c}</span>)}
+      </div>
+    </div>
+  </div>
+
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">{settings.siteTitle}</h1>
+
+  <!-- ===== Infinite grid: the 9 tiles form a 3×3 block (row by row, top-left first) that tiles endlessly ===== -->
+  <section data-infinite-grid-status="loading" data-infinite-grid-init="" class="infinite-grid" aria-label="Selected work">
+    <div data-infinite-grid-collection="" class="infinite-grid__collection">
+      <div data-infinite-grid-list="" class="infinite-grid__list">
+        {tiles.map((t, i) => (
+          <div data-infinite-grid-item="" data-project={t.project} data-project-title={t.label} data-project-year={t.year} class="infinite-grid__item">
+            <div data-infinite-grid-card="" class="infinite-grid__card">
+              <div class="infinite-grid__media">
+                <img src={imageUrl(t.image, 1400)} loading={i >= 3 && i <= 5 ? 'eager' : 'lazy'} alt={t.image?.alt ?? ''} class="infinite-grid__card-img">
+              </div>
+              <p class="infinite-grid__label" style="margin-bottom:0"><span>{t.label}</span><span>{t.year}</span></p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Case modal (hero, feature rail, chapters, next project) ===== -->
+  <div class="case-modal" data-case-modal="" data-case-modal-status="closed" aria-hidden="true">
+    <div class="case-modal__backdrop" data-case-modal-close=""></div>
+    <article class="case-modal__panel" role="dialog" aria-modal="true" aria-labelledby="case-title">
+      <div class="case__bar">
+        <span class="case__brand">{settings.name}</span>
+        <button type="button" class="case__close" data-case-modal-close="">Close
+          <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+      </div>
+      <div class="case__scroll" data-case-scroll tabindex="-1">
+        <div class="case__content" data-case-content></div>
+      </div>
+    </article>
+  </div>
+
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Observer.min.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
+  <script is:inline define:vars={{ caseData }}>window.PROJECTS = caseData;</script>
+  <script is:inline src="js/grid.js"></script>
+  <script is:inline src="js/case-modal.js"></script>
+  <script is:inline src="js/menu.js"></script>
+</Base>

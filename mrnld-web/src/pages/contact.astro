@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import Footer from '../components/Footer.astro';
+import { sanityClient } from 'sanity:client';
+import { CONTACT_QUERY, getProjects, getSettings } from '../lib/sanity';
+
+const settings = await getSettings();
+const projects = await getProjects();
+const contact = (await sanityClient.fetch(CONTACT_QUERY)) ?? { highlight: '', statement: '' };
+---
+<Base title={`Contact — ${settings.name}`} description={`Get in touch with ${settings.name}, industrial designer.`} styles={['css/page.css', 'css/menu.css', 'css/transition.css']}>
+  <main class="pg">
+    <section class="pg-hero">
+      <h1 class="pg-statement" data-split-in><span class="pg-hl">{contact.highlight}</span> {contact.statement}</h1>
+    </section>
+
+    <ul class="pg-links">
+      <li data-in><a href={settings.email ? `mailto:${settings.email}` : '#'}><span class="pg-links__label">E-mail</span><span class="pg-links__meta">Write me</span></a></li>
+      <li data-in><a href={settings.linkedinUrl || '#'} rel="noopener"><span class="pg-links__label">LinkedIn</span><span class="pg-links__meta">Profile</span></a></li>
+    </ul>
+  </main>
+
+  <Footer settings={settings} projects={projects} current="contact" />
+
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script is:inline src="js/page.js"></script>
+  <script is:inline src="js/menu.js"></script>
+</Base>

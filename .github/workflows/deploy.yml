@@ -1,0 +1,55 @@
+# Builds the Astro site (mrnld-web) with the latest published Sanity content and deploys it to GitHub Pages.
+# Runs on every push to main, by hand (Actions tab → Run workflow), and when Sanity's
+# webhook sends a "sanity-publish" repository_dispatch after content is published.
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths: ['mrnld-web/**', '.github/workflows/deploy.yml']
+  repository_dispatch:
+    types: [sanity-publish]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Several publishes in a row: skip the queued builds in between, always finish with the newest content
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mrnld-web
+    env:
+      # public identifiers, not secrets: published content in a public dataset needs no token
+      PUBLIC_SANITY_PROJECT_ID: 1wmwmo8c
+      PUBLIC_SANITY_DATASET: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mrnld-web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: mrnld-web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

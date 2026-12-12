@@ -1,0 +1,27 @@
+---
+/* Shared <head> for every page. Paths stay relative (as in v05) so the built site
+   works from any sub-folder, e.g. GitHub Pages under /mrnld-pages/. */
+interface Props {
+  title: string;
+  description?: string;
+  styles: string[];
+}
+const { title, description, styles } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{title}</title>
+  {description && <meta name="description" content={description}>}
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/switzer/Switzer-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/switzer.css">
+  {styles.map((href) => <link rel="stylesheet" href={href}>)}
+  <slot name="head" />
+</head>
+<body>
+  <slot />
+</body>
+</html>

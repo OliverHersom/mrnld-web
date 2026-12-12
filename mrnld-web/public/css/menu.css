@@ -1,0 +1,151 @@
+/* =========================================================
+   Menu — a "Menu" pill at the bottom of the screen (morphing-pill idea)
+   that grows into a dark panel: links cascade in letter by letter
+   and roll on hover.
+   ========================================================= */
+
+.mnav {
+  --m-bg: rgba(22, 22, 22, .88);
+  --m-ink: #f4f3f0;
+  --m-soft: rgba(244, 243, 240, .5);
+  --m-line: rgba(244, 243, 240, .14);
+  --m-ease: cubic-bezier(0.625, 0.05, 0, 1);
+  font-family: var(--font, "Switzer", "Helvetica Neue", Arial, sans-serif);
+  color: var(--m-ink);
+}
+
+.mnav *, .mnav *::before, .mnav *::after { box-sizing: border-box; }
+/* :where() keeps these resets at zero specificity, so component classes (e.g. the toggle's padding) win */
+:where(.mnav) :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:where(.mnav) :where(p, ul, ol, figure) { margin: 0; padding: 0; list-style: none; }
+.mnav img { display: block; }
+
+/* page dim */
+.mnav__dim {
+  position: fixed;
+  inset: 0;
+  z-index: 89;
+  background: rgba(10, 10, 10, .4);
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* the surface IS the pill — it grows into the panel */
+.mnav__surface {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: 90;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--m-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  opacity: 0;                 /* revealed after the intro */
+  visibility: hidden;
+}
+
+/* ---------- toggle (never moves or resizes) ---------- */
+.mnav__toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: max-content;          /* the closed surface starts at 0 wide — without this the pill got squeezed */
+  height: 3.75rem;
+  padding: 0 .5rem 0 1.75rem;
+  white-space: nowrap;
+}
+.mnav__toggle:focus-visible { outline: 1px solid var(--m-ink); outline-offset: -4px; border-radius: 999px; }
+
+.mnav__roller { display: block; height: 1.2em; overflow: hidden; font-size: 1.125rem; line-height: 1.2; letter-spacing: -.01em; }
+.mnav__roller-in { display: flex; flex-direction: column; }
+.mnav__roller-in > span { display: block; height: 1.2em; }
+
+.mnav__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--m-ink);
+  color: #161616;
+  overflow: hidden;
+  flex: none;
+}
+.mnav__icon-in { display: flex; flex-direction: column; }
+.mnav__icon-in > span { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.mnav__dots { display: grid; grid-template-columns: repeat(2, 5px); gap: 5px; }
+.mnav__dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+/* ---------- panel (fixed size; the surface clips it while it grows) ---------- */
+.mnav__panel {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: var(--open-w, 360px);
+  height: var(--open-h, 680px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "links" "foot";
+  padding: 3rem 1.5rem 0;
+  visibility: hidden;
+}
+.mnav.is--open .mnav__panel { visibility: visible; }
+
+/* links */
+.mnav__links {
+  grid-area: links;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  --link-size: clamp(2.5rem, 4.4vw, 4rem);
+  font-size: var(--link-size);
+  gap: .12em;   /* a little more air than the original .15rem */
+}
+.mnav__link {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  color: var(--m-soft);
+  transition: color .5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mnav__link.is--active { color: var(--m-ink); }
+.mnav__label {
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+}
+
+/* per-character masks; ::after is the copy that rolls up on hover */
+.mnav__ch { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .06em; margin-bottom: -.06em; }
+.mnav__ch-in { display: inline-block; position: relative; will-change: transform; }
+.mnav__ch-in::after { content: attr(data-c); position: absolute; left: 0; top: 100%; }
+.mnav__ch.is--space { width: .25em; }
+
+/* bottom row, same height as the toggle: Privacy · [Close pill] · Imprint on one centre line */
+.mnav__foot {
+  grid-area: foot;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 3.75rem;
+  margin-top: 2.25rem;
+  font-size: .8125rem;
+  color: var(--m-soft);
+}
+.mnav__foot a { color: inherit; text-decoration: none; transition: color .3s ease; }
+.mnav__foot a:hover, .mnav__foot a:focus-visible { color: var(--m-ink); }
+
+/* ---------- phones ---------- */
+@media (max-width: 700px) {
+  .mnav__panel { padding: 2.5rem 1.25rem 0; }
+  .mnav__links { --link-size: clamp(2.4rem, 12vw, 3.5rem); }
+}

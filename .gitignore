@@ -1,0 +1,20 @@
+# dependencies and build output
+node_modules/
+dist/
+.astro/
+.sanity/
+
+# local env files (never commit tokens)
+.env.local
+.env.*.local
+
+# local agent tooling
+.agents/
+.claude/
+skills-lock.json
+
+# one-time import data (holds local file paths; the script itself is kept)
+content-import/content.ndjson
+content-import/studio-files/
+
+.DS_Store

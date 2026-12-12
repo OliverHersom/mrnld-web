@@ -1,0 +1,221 @@
+/* Home: intro + infinite grid (moved out of v05/index.html unchanged). */
+    .no-intro .ma-loader { display: none; }
+    :root {
+      --bg: #fff;
+      --ink: #201d1d;
+      --ink-soft: #5d5d5d;
+      --line: 207, 207, 207;      /* #CFCFCF — Figma grid lines */
+      --line-o: 0;                /* animated in by the intro */
+      /* Figma frame 1440 wide: cell 566px, card 368px, label 15px */
+      /* capped at 45rem (720px) so wide and ultrawide screens show more projects:
+         ~3.5 across at 2560px, ~4.8 at 3440px; 1440px and smaller are unchanged */
+      --cell: min(max(39.3056vw, 17rem), 45rem);
+      --card: calc(var(--cell) * .6505);
+      --label: clamp(12px, 1.0417vw, 18px);
+      --font: "Switzer", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html, body { margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      font-weight: 400;
+      font-synthesis: none;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================
+       Intro — Willem loading animation, "Markus [ ] Arnold"
+       ========================================================= */
+    .ma-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: var(--bg);
+      color: #161616;              /* Figma */
+      visibility: hidden;          /* shown by the timeline once assets are ready */
+    }
+
+    .ma-loader__h1 {
+      display: flex;
+      justify-content: center;
+      margin: 0;
+      font-size: clamp(2.5rem, 11.667vw, 15rem);   /* Figma: 168px at 1440 */
+      font-weight: 400;                             /* Figma: Switzer Regular */
+      line-height: .75;
+      letter-spacing: -.03em;                       /* Figma: -5.04px */
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .ma-loader__word {
+      display: flex;
+      overflow: hidden;
+      padding-bottom: .04em;       /* keep descender-less glyphs from clipping */
+    }
+    .ma-loader__word.is--start { justify-content: flex-end; }
+    .ma-loader__word.is--end   { justify-content: flex-start; }
+
+    .ma-loader__letter { display: block; position: relative; }
+
+    .ma-loader__box {
+      display: flex;
+      flex-flow: column;
+      justify-content: center;
+      align-items: center;
+      width: 0;
+      position: relative;
+    }
+
+    .ma-loader__box-inner {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-width: 1.1em;
+      height: 1.04em;                               /* Figma: image 185×175 on 168px type */
+      position: relative;
+      top: -.13em;                                  /* optical centre: middle of the capitals, not of the line box */
+    }
+
+    .ma-loader__image {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 0%;
+      height: 100%;
+      position: absolute;
+      overflow: hidden;
+    }
+
+    .ma-loader__image-wrap {
+      width: 100%;
+      min-width: 1.1em;
+      height: 100%;
+      position: absolute;
+    }
+
+    .ma-loader__img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+    }
+    .ma-loader__img.is--1 { z-index: 3; }
+    .ma-loader__img.is--2 { z-index: 2; }
+    .ma-loader__img.is--3 { z-index: 1; }
+
+    /* =========================================================
+       Infinite grid — Figma "Grid" (MA-Website 80:206)
+       ========================================================= */
+    .infinite-grid {
+      touch-action: none;
+      width: 100%;
+      height: 100svh;
+      position: relative;
+      overflow: clip;
+      cursor: grab;
+    }
+
+    .infinite-grid[data-infinite-grid-status="dragging"] { cursor: grabbing; }
+
+    .infinite-grid__collection {
+      will-change: transform;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+    }
+
+    .infinite-grid__list {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .infinite-grid__item {
+      box-sizing: border-box;
+      width: var(--cell);
+      height: var(--cell);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: absolute;
+      top: 0;
+      left: 0;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    .infinite-grid__card {
+      width: var(--card);
+      height: var(--card);
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    .infinite-grid[data-infinite-grid-status="dragging"] .infinite-grid__card { cursor: grabbing; }
+
+    .infinite-grid__media {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f1f1f1;
+    }
+
+    .infinite-grid__card-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      transition: transform .9s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .infinite-grid__label {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 1em;
+      margin-top: calc(var(--label) * .27);   /* 4px at 15px */
+      font-size: var(--label);
+      line-height: normal;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .infinite-grid__label span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (hover: hover) {
+      .infinite-grid[data-infinite-grid-status="idle"] .infinite-grid__card:hover .infinite-grid__card-img {
+        transform: scale(1.04);
+      }
+      .infinite-grid[data-infinite-grid-status="idle"] .infinite-grid__card:hover .infinite-grid__label {
+        color: var(--ink);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .infinite-grid__card-img { transition: none; }
+    }
