@@ -134,8 +134,9 @@ function initInfiniteCardsGrid() {
       onRelease(self) {
         if (touchMode === 'drag' && !locked) {
           // swipe momentum: keep going in the swipe's direction, easing out
-          const throwX = gsap.utils.clamp(-touchThrowMax, touchThrowMax, self.velocityX * touchSpeed * touchThrow);
-          const throwY = gsap.utils.clamp(-touchThrowMax, touchThrowMax, self.velocityY * touchSpeed * touchThrow);
+          const fling = (v) => gsap.utils.clamp(-touchThrowMax, touchThrowMax, (Number.isFinite(v) ? v : 0) * touchSpeed * touchThrow);
+          const throwX = fling(self.velocityX);
+          const throwY = fling(self.velocityY);
           pos.targetX += throwX;
           pos.targetY += throwY + throwX * xToYInfluence;
           touchMode = 'glide';
@@ -150,7 +151,9 @@ function initInfiniteCardsGrid() {
   function updateGrid() {
     // same feel at 60 and 120 Hz: the smoothing is scaled by the frame's length
     const base = touchMode === 'drag' ? touchLerp : touchMode === 'glide' ? touchGlideLerp : positionLerp;
-    const k = 1 - Math.pow(1 - base, gsap.ticker.deltaRatio(60));
+    // (the ratio is not a usable number before the ticker's first frame: fall back to one frame)
+    const ratio = gsap.ticker.deltaRatio(60);
+    const k = 1 - Math.pow(1 - base, Number.isFinite(ratio) && ratio > 0 ? Math.min(ratio, 4) : 1);
     pos.x += (pos.targetX - pos.x) * k;
     pos.y += (pos.targetY - pos.y) * k;
 
