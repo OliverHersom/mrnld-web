@@ -16,8 +16,8 @@ function initInfiniteCardsGrid() {
   const touchSpeed = 1;       // 1 = the grid moves exactly as far as the finger
   const touchLerp = 0.35;     // follow while the finger is down
   const touchGlideLerp = 0.07;// ease-out after letting go
-  const touchThrow = 0.35;    // momentum: seconds of release speed added on release
-  const touchThrowMax = 700;  // cap on the momentum, in px
+  const touchThrow = 0.1;     // momentum: seconds of release speed added on release (gentle)
+  const touchThrowMax = 250;  // cap on the momentum, in px
   const xToYInfluence = 0.2;  // horizontal movement also nudges the grid vertically
   // Image parallax: each image is zoomed slightly and shifted inside its frame by where
   // its card sits on screen, so images drift against the canvas while dragging.
