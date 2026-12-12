@@ -9,7 +9,7 @@ const settings = await getSettings();
 const projects = await getProjects();
 const home = (await sanityClient.fetch(HOME_QUERY)) ?? { tiles: [], introImages: [] };
 
-type Tile = { _key: string; label: string; year?: string; image: Img; project?: string };
+type Tile = { _key: string; label: string; year?: string; image: Img; project?: string; client?: string; tags: string[] };
 const tiles: Tile[] = home.tiles;
 const CENTRE = 4; // the 3×3 block's middle tile is where the intro lands
 const centre = tiles[CENTRE] ?? tiles[0];
@@ -20,7 +20,7 @@ const last = rest.join(' ');
 const letters = (word: string) => [...word];
 const caseData = toCaseData(projects);
 ---
-<Base title={settings.siteTitle} description={settings.description} styles={['css/home.css', 'css/case-modal.css', 'css/menu.css', 'css/transition.css']}>
+<Base title={settings.siteTitle} description={settings.description} styles={['css/home.css', 'css/grid-view.css', 'css/case-modal.css', 'css/menu.css', 'css/transition.css']}>
   <script is:inline slot="head">
     /* The intro plays only on the first direct visit in a browser session.
        Coming from another page of the site or returning/reloading later in the
@@ -31,6 +31,10 @@ const caseData = toCaseData(projects);
       try { seen = sessionStorage.getItem('ma-intro-seen') === '1'; } catch (e) {}
       if (fromSite || seen) document.documentElement.classList.add('no-intro');
       else { try { sessionStorage.setItem('ma-intro-seen', '1'); } catch (e) {} }
+      /* grid view chosen with the top-left switch (js/grid-view.js), restored before first paint */
+      var view = 'minimal';
+      try { if (localStorage.getItem('ma-grid-view') === 'detail') view = 'detail'; } catch (e) {}
+      document.documentElement.setAttribute('data-grid-view', view);
     })();
   </script>
 
@@ -69,6 +73,14 @@ const caseData = toCaseData(projects);
                 <img src={imageUrl(t.image, 1400)} loading={i >= 3 && i <= 5 ? 'eager' : 'lazy'} alt={t.image?.alt ?? ''} class="infinite-grid__card-img">
               </div>
               <p class="infinite-grid__label" style="margin-bottom:0"><span>{t.label}</span><span>{t.year}</span></p>
+              <!-- "Detail" view only: name inside the card, client · year and core tags on hover -->
+              <div class="infinite-grid__info" aria-hidden="true">
+                {t.tags.length > 0 && <ul class="infinite-grid__tags">{t.tags.map((tag) => <li>{tag}</li>)}</ul>}
+                <div class="infinite-grid__more"><div class="infinite-grid__more-in">
+                  <p class="infinite-grid__meta">{[t.client, t.year].filter(Boolean).join(' · ')}</p>
+                </div></div>
+                <p class="infinite-grid__name">{t.label}</p>
+              </div>
             </div>
           </div>
         ))}
@@ -77,6 +89,13 @@ const caseData = toCaseData(projects);
   </section>
 
   <!-- ===== Case modal (hero, feature rail, chapters, next project) ===== -->
+  <!-- ===== View switch (top left): plain grid ⇄ cards with the project name inside ===== -->
+  <div class="gview" role="group" aria-label="Grid view" data-gview>
+    <span class="gview__thumb" aria-hidden="true"></span>
+    <button type="button" class="gview__opt" data-gview-opt="minimal">Minimal</button>
+    <button type="button" class="gview__opt" data-gview-opt="detail">Detail</button>
+  </div>
+
   <div class="case-modal" data-case-modal="" data-case-modal-status="closed" aria-hidden="true">
     <div class="case-modal__backdrop" data-case-modal-close=""></div>
     <article class="case-modal__panel" role="dialog" aria-modal="true" aria-labelledby="case-title">
@@ -98,6 +117,7 @@ const caseData = toCaseData(projects);
   <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
   <script is:inline define:vars={{ caseData }}>window.PROJECTS = caseData;</script>
   <script is:inline src="js/grid.js"></script>
+  <script is:inline src="js/grid-view.js"></script>
   <script is:inline src="js/case-modal.js"></script>
   <script is:inline src="js/menu.js"></script>
 </Base>

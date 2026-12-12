@@ -15,8 +15,8 @@ function initInfiniteCardsGrid() {
   const xToYInfluence = 0.2;  // horizontal movement also nudges the grid vertically
   // Image parallax: each image is zoomed slightly and shifted inside its frame by where
   // its card sits on screen, so images drift against the canvas while dragging.
-  const parallaxZoom = 0.1;   // extra image scale that gives the image room to move (10%)
-  const parallaxShift = 4.5;  // max shift in % of the frame; keep below parallaxZoom * 50
+  const parallaxZoom = 0.13;  // extra image scale that gives the image room to move (13%)
+  const parallaxShift = 6;    // max shift in % of the frame; keep below parallaxZoom * 50
   const parallaxEase = 0.04;  // how gently the effect fades in after the intro
   const blockSize = 3;        // items form a 3×3 block (Figma layout) that tiles
 

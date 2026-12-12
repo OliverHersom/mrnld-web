@@ -56,6 +56,15 @@ export const project = defineType({
     defineField({name: 'studio', type: 'string', group: 'overview'}),
     defineField({name: 'scope', type: 'array', group: 'overview', of: [defineArrayMember({type: 'string'})],
       options: {layout: 'tags'}}),
+    defineField({
+      name: 'coreTags',
+      type: 'array',
+      group: 'overview',
+      description: 'Up to 3 short tags shown on the home grid cards, e.g. ID, CMF, UX.',
+      of: [defineArrayMember({type: 'string'})],
+      options: {layout: 'tags'},
+      validation: (rule) => rule.max(3).unique(),
+    }),
     defineField({name: 'awards', type: 'array', group: 'overview', of: [defineArrayMember({type: 'string'})]}),
 
     {...altImage('heroImage'), group: 'media'},

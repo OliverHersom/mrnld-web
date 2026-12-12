@@ -1,0 +1,195 @@
+/* =========================================================
+   Grid view switch + "Detail" card view
+   <html data-grid-view="minimal | detail">, see js/grid-view.js
+   ========================================================= */
+
+/* ---------- the switch: a small version of the menu pill ---------- */
+.gview {
+  --g-ink: #f4f3f0;
+  --g-ease: cubic-bezier(0.625, 0.05, 0, 1);
+  position: fixed;
+  top: 1.25rem;
+  left: 1.25rem;
+  z-index: 80;                 /* above the grid, below the menu (90) and the case modal (100) */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: .25rem;
+  border-radius: 999px;
+  background: rgba(22, 22, 22, .88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-family: var(--font);
+  opacity: 0;                  /* revealed after the intro */
+  visibility: hidden;
+  transform: translateY(-.75rem);
+  transition: opacity .8s var(--g-ease), transform .8s var(--g-ease), visibility 0s .8s;
+}
+.gview.is--visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity .8s var(--g-ease), transform .8s var(--g-ease), visibility 0s;
+}
+.is--case-open .gview { opacity: 0; visibility: hidden; }
+
+.gview__thumb {
+  position: absolute;
+  top: .25rem;
+  bottom: .25rem;
+  left: .25rem;
+  width: calc(50% - .25rem);
+  border-radius: 999px;
+  background: var(--g-ink);
+  transition: transform .6s var(--g-ease);
+}
+[data-grid-view="detail"] .gview__thumb { transform: translateX(100%); }
+
+.gview__opt {
+  position: relative;          /* above the thumb */
+  font: inherit;
+  font-size: .875rem;
+  letter-spacing: -.01em;
+  line-height: 1;
+  padding: .75rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--g-ink);
+  cursor: pointer;
+  transition: color .45s var(--g-ease);
+}
+.gview__opt[aria-pressed="true"] { color: #161616; }
+.gview__opt:focus-visible { outline: 1px solid var(--g-ink); outline-offset: 2px; }
+
+/* ---------- Detail view: name inside the card ---------- */
+.infinite-grid__label { transition: opacity .5s ease; }
+[data-grid-view="detail"] .infinite-grid__label { opacity: 0; }
+
+.infinite-grid__info {
+  --pad: calc(var(--card) * .055);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--pad);
+  overflow: hidden;
+  color: #fff;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+/* a soft shade at the bottom keeps white type readable on light photos */
+.infinite-grid__info::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .18) 38%, rgba(0, 0, 0, 0) 62%);
+  transition: opacity .6s ease;
+}
+[data-grid-view="detail"] .infinite-grid__info { opacity: 1; }
+
+.infinite-grid__name,
+.infinite-grid__more { position: relative; z-index: 1; margin: 0; }   /* above both shades */
+
+.infinite-grid__name {
+  font-size: calc(var(--card) * .085);   /* ~31px on a 368px card */
+  font-weight: 400;                       /* Switzer Regular */
+  line-height: 1.02;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+/* hover reveal: slow, soft ease-out; leaving is a little quicker */
+.infinite-grid__info {
+  --reveal-ease: cubic-bezier(.16, 1, .3, 1);
+  --reveal-in: 1.1s;
+  --reveal-out: .7s;
+}
+
+/* client · year: folded away under the name, opens on hover (rows 0fr → 1fr) */
+.infinite-grid__more {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(.6rem);
+  transition: grid-template-rows var(--reveal-out) var(--reveal-ease), opacity var(--reveal-out) ease, transform var(--reveal-out) var(--reveal-ease);
+}
+.infinite-grid__more > * { min-height: 0; }
+.infinite-grid__more-in { overflow: hidden; }
+
+.infinite-grid__meta {
+  margin: 0 0 .45em;
+  font-size: var(--label);
+  line-height: 1.2;
+  color: rgba(255, 255, 255, .82);
+}
+
+/* core tags: anchored to the card's top right, appear one after another on hover */
+.infinite-grid__tags {
+  position: absolute;
+  z-index: 1;
+  top: var(--pad);
+  right: var(--pad);
+  left: var(--pad);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .35em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(var(--label) * .88);
+}
+.infinite-grid__tags li {
+  padding: .3em .75em .32em;
+  border: 1px solid rgba(255, 255, 255, .6);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .2);      /* plain tint, no blur: keeps white type readable on light photos */
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-.4rem);
+  transition: opacity var(--reveal-out) ease, transform var(--reveal-out) var(--reveal-ease);
+}
+
+/* a faint shade behind the tags, only while they show */
+.infinite-grid__info::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .22) 0%, rgba(0, 0, 0, 0) 28%);
+  opacity: 0;
+  transition: opacity var(--reveal-out) ease;
+}
+
+@media (hover: hover) {
+  [data-grid-view="detail"] .infinite-grid[data-infinite-grid-status="idle"] .infinite-grid__card:hover .infinite-grid__more {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: none;
+    transition: grid-template-rows var(--reveal-in) var(--reveal-ease), opacity var(--reveal-in) ease .05s, transform var(--reveal-in) var(--reveal-ease);
+  }
+  [data-grid-view="detail"] .infinite-grid[data-infinite-grid-status="idle"] .infinite-grid__card:hover .infinite-grid__tags li {
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--reveal-in) ease, transform var(--reveal-in) var(--reveal-ease);
+  }
+  [data-grid-view="detail"] .infinite-grid[data-infinite-grid-status="idle"] .infinite-grid__card:hover .infinite-grid__tags li:nth-child(2) { transition-delay: .07s; }
+  [data-grid-view="detail"] .infinite-grid[data-infinite-grid-status="idle"] .infinite-grid__card:hover .infinite-grid__tags li:nth-child(3) { transition-delay: .14s; }
+  [data-grid-view="detail"] .infinite-grid[data-infinite-grid-status="idle"] .infinite-grid__card:hover .infinite-grid__info::after {
+    opacity: 1;
+    transition: opacity var(--reveal-in) ease;
+  }
+}
+/* touch screens have no hover: show everything */
+@media (hover: none) {
+  .infinite-grid__more { grid-template-rows: 1fr; opacity: 1; transform: none; }
+  .infinite-grid__tags li { opacity: 1; transform: none; }
+  .infinite-grid__info::after { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gview, .gview__thumb, .gview__opt, .infinite-grid__label, .infinite-grid__info, .infinite-grid__info::after,
+  .infinite-grid__more, .infinite-grid__tags li { transition: none !important; }
+}

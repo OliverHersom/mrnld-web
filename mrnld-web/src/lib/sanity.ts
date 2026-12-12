@@ -34,7 +34,12 @@ export const PROJECTS_QUERY = defineQuery(`*[_type == "project" && defined(slug.
 }`);
 
 export const HOME_QUERY = defineQuery(`*[_id == "homePage"][0]{
-  "tiles": coalesce(gridTiles[]{ _key, label, year, image ${IMAGE}, "project": project->slug.current }, []),
+  "tiles": coalesce(gridTiles[]{
+    _key, label, year, image ${IMAGE},
+    "project": project->slug.current,
+    "client": coalesce(project->client, project->brand),
+    "tags": coalesce(project->coreTags[0...3], [])
+  }, []),
   "introImages": coalesce(introImages[] ${IMAGE}, [])
 }`);
 
