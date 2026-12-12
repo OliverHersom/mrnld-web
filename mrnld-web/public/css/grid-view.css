@@ -3,14 +3,32 @@
    <html data-grid-view="minimal | detail">, see js/grid-view.js
    ========================================================= */
 
-/* ---------- the switch: a small version of the menu pill ---------- */
-.gview {
+/* ---------- the switches (top left): view + focus, small versions of the menu pill ---------- */
+.gbar {
   --g-ink: #f4f3f0;
   --g-ease: cubic-bezier(0.625, 0.05, 0, 1);
   position: fixed;
   top: 1.25rem;
   left: 1.25rem;
   z-index: 80;                 /* above the grid, below the menu (90) and the case modal (100) */
+  display: flex;
+  gap: .375rem;
+  font-family: var(--font);
+  opacity: 0;                  /* revealed after the intro */
+  visibility: hidden;
+  transform: translateY(-.75rem);
+  transition: opacity .8s var(--g-ease), transform .8s var(--g-ease), visibility 0s .8s;
+}
+.gbar.is--visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity .8s var(--g-ease), transform .8s var(--g-ease), visibility 0s;
+}
+.is--case-open .gbar { opacity: 0; visibility: hidden; }
+
+.gview {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: .25rem;
@@ -18,19 +36,7 @@
   background: rgba(22, 22, 22, .88);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  font-family: var(--font);
-  opacity: 0;                  /* revealed after the intro */
-  visibility: hidden;
-  transform: translateY(-.75rem);
-  transition: opacity .8s var(--g-ease), transform .8s var(--g-ease), visibility 0s .8s;
 }
-.gview.is--visible {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: opacity .8s var(--g-ease), transform .8s var(--g-ease), visibility 0s;
-}
-.is--case-open .gview { opacity: 0; visibility: hidden; }
 
 .gview__thumb {
   position: absolute;
@@ -61,6 +67,46 @@
 .gview__opt[aria-pressed="true"] { color: #161616; }
 .gview__opt:focus-visible { outline: 1px solid var(--g-ink); outline-offset: 2px; }
 
+/* focus switch: "Focus" + a small on/off track */
+.gfocus {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: 0 .9rem 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(22, 22, 22, .88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--g-ink);
+  font: inherit;
+  font-size: .875rem;
+  letter-spacing: -.01em;
+  line-height: 1;
+  cursor: pointer;
+}
+.gfocus:focus-visible { outline: 1px solid #161616; outline-offset: 2px; }
+.gfocus__track {
+  position: relative;
+  width: 1.75rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: rgba(244, 243, 240, .22);
+  transition: background .45s var(--g-ease);
+}
+.gfocus__knob {
+  position: absolute;
+  top: .125rem;
+  left: .125rem;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: var(--g-ink);
+  transition: transform .45s var(--g-ease);
+}
+.gfocus[aria-pressed="true"] .gfocus__track { background: rgba(244, 243, 240, .55); }
+.gfocus[aria-pressed="true"] .gfocus__knob { transform: translateX(.75rem); }
+
 /* ---------- name at the top centre, level with the switch ---------- */
 .site-name {
   position: fixed;
@@ -87,6 +133,9 @@
 
 /* phones: no room in the centre next to the switch, so it moves to the top right */
 @media (max-width: 640px) {
+  /* the name sits at the top right: the focus switch goes under the view switch */
+  .gbar { flex-direction: column; align-items: flex-start; }
+  .gfocus { height: 2.875rem; }
   .site-name { left: auto; right: 1.25rem; transform: translateY(-.75rem); }
   .site-name.is--visible { transform: none; }
 }
@@ -220,6 +269,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gview, .gview__thumb, .gview__opt, .infinite-grid__label, .infinite-grid__info, .infinite-grid__info::after,
+  .gbar, .gview__thumb, .gview__opt, .gfocus__track, .gfocus__knob, .infinite-grid__label, .infinite-grid__info, .infinite-grid__info::after,
   .infinite-grid__more, .infinite-grid__tags li { transition: none !important; }
 }

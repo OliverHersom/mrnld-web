@@ -24,6 +24,19 @@ function initInfiniteCardsGrid() {
   const parallaxZoom = 0.13;  // extra image scale that gives the image room to move (13%)
   const parallaxShift = 6;    // max shift in % of the frame; keep below parallaxZoom * 50
   const parallaxEase = 0.04;  // how gently the effect fades in after the intro
+  // Centre focus (switch "Focus", <html data-grid-focus="on|off">): a soft magnifying lens on
+  // the middle of the screen. Cards grow with a bell-shaped falloff around the centre, and the
+  // cards around it move outwards along the same curve, so the gaps grow with the cards and
+  // the spacing stays even (the lens is the derivative of the push).
+  const focusGrow = 0.12;     // the centre card grows to 112%
+  const focusRadius = 0.9;    // width of the falloff, in cells (neighbours ~+4%, diagonals ~+1%)
+  // error function (Abramowitz–Stegun 7.1.26), for the lens push
+  const erf = (v) => {
+    const t = 1 / (1 + 0.3275911 * Math.abs(v));
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-v * v);
+    return v < 0 ? -y : y;
+  };
+  const focusEase = 0.08;     // how quickly the effect fades in/out when switched
   // the tiles form a block that repeats endlessly; its shape comes from the page
   // (src/lib/grid-block.ts: 9 tiles → 3×3, 12 → 4×3 …), 3×3 if it is missing
   const blockCols = Math.max(1, +wrapper.dataset.gridCols || 3);
@@ -40,6 +53,8 @@ function initInfiniteCardsGrid() {
   let cards = [];
   let cardElements = [];
   let locked = true;          // released when the intro finishes
+  const focus = {current: 0};
+  const focusOn = () => document.documentElement.getAttribute('data-grid-focus') !== 'off';
   let touchMode = null;       // null (mouse/wheel) | 'drag' (finger down) | 'glide' (after a swipe)
   const isTouch = (e) => !!e && (e.pointerType === 'touch' || (e.type || '').startsWith('touch'));
   const timers = {};
@@ -103,7 +118,9 @@ function initInfiniteCardsGrid() {
           baseX: column * size.itemW,
           baseY: row * size.itemH,
           img: item.querySelector('.infinite-grid__card-img'),
+          el: card,
           last: '',
+          lastScale: '',
           xSetter: gsap.quickSetter(item, 'x', 'px'),
           ySetter: gsap.quickSetter(item, 'y', 'px')
         });
@@ -167,9 +184,34 @@ function initInfiniteCardsGrid() {
     const halfH = wrapper.clientHeight * 0.5;
     const zoom = (1 + parallaxZoom * p).toFixed(4);
 
+    // focus fades in after the intro (the intro lands on the full-size centre card)
+    const focusTarget = !locked && focusOn() ? 1 : 0;
+    focus.current += (focusTarget - focus.current) * (1 - Math.pow(1 - focusEase, Number.isFinite(ratio) && ratio > 0 ? Math.min(ratio, 4) : 1));
+    if (Math.abs(focusTarget - focus.current) < 0.001) focus.current = focusTarget;
+    const fz = focus.current;
+
     cards.forEach((card) => {
-      const x = wrapValue(card.baseX + pos.x + offsetX, size.totalW) - offsetX;
-      const y = wrapValue(card.baseY + pos.y + offsetY, size.totalH) - offsetY;
+      let x = wrapValue(card.baseX + pos.x + offsetX, size.totalW) - offsetX;
+      let y = wrapValue(card.baseY + pos.y + offsetY, size.totalH) - offsetY;
+
+      if (card.el) {
+        let sc = '';
+        if (fz) {
+          // distance of the card's centre from the screen centre, in cells
+          const dx = (x + size.itemW * 0.5 - halfW) / size.itemW;
+          const dy = (y + size.itemH * 0.5 - halfH) / size.itemH;
+          const d = Math.hypot(dx, dy);
+          const u = d / focusRadius;
+          sc = (1 + focusGrow * fz * Math.exp(-u * u)).toFixed(4);
+          // push outwards: ∫ growth = grow · radius · √π/2 · erf(d / radius)
+          if (d > 0.0001) {
+            const push = focusGrow * fz * focusRadius * 0.8862 * erf(u) / d;
+            x += dx * push * size.itemW;
+            y += dy * push * size.itemH;
+          }
+        }
+        if (sc !== card.lastScale) { card.lastScale = sc; card.el.style.scale = sc; }
+      }
       card.xSetter(x);
       card.ySetter(y);
 

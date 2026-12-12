@@ -36,6 +36,10 @@ const caseData = toCaseData(projects);
       var view = 'minimal';
       try { if (localStorage.getItem('ma-grid-view') === 'detail') view = 'detail'; } catch (e) {}
       document.documentElement.setAttribute('data-grid-view', view);
+      /* centre focus effect (switch next to it), on unless turned off */
+      var focus = 'on';
+      try { if (localStorage.getItem('ma-grid-focus') === 'off') focus = 'off'; } catch (e) {}
+      document.documentElement.setAttribute('data-grid-focus', focus);
     })();
   </script>
 
@@ -94,10 +98,17 @@ const caseData = toCaseData(projects);
   <div class="site-name" aria-hidden="true" data-site-name>{settings.name}</div>
 
   <!-- ===== View switch (top left): plain grid ⇄ cards with the project name inside ===== -->
-  <div class="gview" role="group" aria-label="Grid view" data-gview>
-    <span class="gview__thumb" aria-hidden="true"></span>
-    <button type="button" class="gview__opt" data-gview-opt="minimal">Minimal</button>
-    <button type="button" class="gview__opt" data-gview-opt="detail">Detail</button>
+  <div class="gbar" data-gbar>
+    <div class="gview" role="group" aria-label="Grid view" data-gview>
+      <span class="gview__thumb" aria-hidden="true"></span>
+      <button type="button" class="gview__opt" data-gview-opt="minimal">Minimal</button>
+      <button type="button" class="gview__opt" data-gview-opt="detail">Detail</button>
+    </div>
+    <!-- centre focus: the card in the middle of the screen grows -->
+    <button type="button" class="gfocus" data-gfocus aria-pressed="true" aria-label="Focus effect" title="Focus effect">
+      <span class="gfocus__label" aria-hidden="true">Focus</span>
+      <span class="gfocus__track" aria-hidden="true"><span class="gfocus__knob"></span></span>
+    </button>
   </div>
 
   <div class="case-modal" data-case-modal="" data-case-modal-status="closed" aria-hidden="true">
