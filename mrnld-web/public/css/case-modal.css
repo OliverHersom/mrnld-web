@@ -73,7 +73,7 @@ html.is--case-open { overflow: hidden; }
   .case-modal .cs-hero { height: calc(100svh * .8); }
 }
 
-/* Client, Brand, Year: in the hero on desktop, in the list below on phones */
+/* the hero facts: in the hero on desktop, in the list below on phones */
 .case-modal .cs-meta__row--hero, .case-modal .cs-meta.is--hero-only { display: none; }
 @media screen and (max-width: 767px) {
   .case-modal .cs-meta__row--hero { display: grid; }
@@ -177,12 +177,12 @@ html.is--case-open { overflow: hidden; }
   max-width: 11em;
 }
 .cs-hero__foot { margin-top: 1.5em; padding-top: 1.25em; border-top: 1px solid rgba(244,244,244,.3); }
-/* Client · Brand · Year · Role · Studio across the full width */
+/* Brand · Year · Role · Studio across the full width */
 .cs-hero__facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2em; }
 .cs-hero__facts dt { opacity: 0.6; margin-bottom: 0.5em; }
 .cs-hero__facts dd { font-size: 1.125em; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
 /* compact years and brand names, roomier role and studio */
-.cs-hero__facts > div:nth-child(n + 4) { grid-column: span 2; }
+.cs-hero__facts > div:nth-child(n + 3) { grid-column: span 2; }
 
 /* Scope as tags under the title */
 .cs-hero__tags { display: flex; flex-wrap: wrap; gap: 0.4em; max-width: 52em; margin-top: 0.5em; }

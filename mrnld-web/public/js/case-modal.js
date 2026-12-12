@@ -43,7 +43,7 @@
     const year = (String(p.year).match(/\d{4}/g) || [p.year]).pop();
     // the facts sit in the hero; on phones (no room there) they move into the list below.
     // true = a hero fact; CSS shows it in one place only.
-    const heroFacts = [["Client", p.client2 || p.client], ["Brand", p.client], ["Year", year], ["Role", p.role], ["Studio", p.studio]]
+    const heroFacts = [["Brand", p.client], ["Year", year], ["Role", p.role], ["Studio", p.studio]]
       .filter(([, v]) => v);
     const meta = [
       ...heroFacts.map(([k, v]) => [k, v, true]),
@@ -288,7 +288,16 @@
       const past = !!hero && scroller.scrollTop > hero.offsetHeight - bar.offsetHeight;
       root.classList.toggle("is--past-hero", past);
     }
-    scroller.addEventListener("scroll", () => { measureReveals(); rail && rail.spy(); updateBar(); }, { passive: true });
+    // hero parallax: while the hero scrolls out, its image moves at 70% of the page speed
+    const HERO_PARALLAX = 0.3;
+    function heroParallax() {
+      const media = content.querySelector(".cs-hero__media");
+      if (!media || reduced()) return;
+      const y = Math.min(scroller.scrollTop, media.parentElement.offsetHeight) * HERO_PARALLAX;
+      media.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+    }
+
+    scroller.addEventListener("scroll", () => { measureReveals(); rail && rail.spy(); updateBar(); heroParallax(); }, { passive: true });
     window.addEventListener("resize", () => { measureReveals(); rail && rail.relayout(); });
 
     /* ---------- keep scrolling at the end → next project ----------
@@ -525,7 +534,8 @@
         const shade = heroSec.querySelector(".cs-hero__shade");
         let flyer;
 
-        tl.to([copy, ...bar.children], { opacity: 0, duration: 0.25, ease: "power1.in" }, 0)
+        tl.to(heroSec.querySelector(".cs-hero__media"), { y: 0, duration: 0.45, ease: "power3.inOut" }, 0)
+          .to([copy, ...bar.children], { opacity: 0, duration: 0.25, ease: "power1.in" }, 0)
           .to(shade, { opacity: 0, duration: 0.4, ease: "power1.inOut" }, 0)
           .fromTo(panel, { clipPath: "inset(0px 0px 0px 0px)" }, { clipPath: clipToHero(), duration: 0.45, ease: "power3.inOut" }, 0)
           .add(() => {
